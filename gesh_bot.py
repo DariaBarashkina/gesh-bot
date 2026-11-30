@@ -29,6 +29,7 @@ load_dotenv()
 
 TOKEN = os.getenv("BOT_TOKEN")
 ADMIN_GROUP_ID = int(os.getenv("ADMIN_GROUP_ID", "0"))
+BOOKING_BOT_USERNAME = os.getenv("BOOKING_BOT_USERNAME", "")
 
 if not TOKEN:
     raise ValueError("BOT_TOKEN не найден в .env")
@@ -199,6 +200,35 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     logging.error("Ошибка при обработке обновления:", exc_info=context.error)
 
 
+async def pay_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Только из группы админов
+    if update.effective_chat.id != ADMIN_GROUP_ID:
+        return
+
+    # Проверяем аргументы
+    if not context.args or not context.args[0].isdigit():
+        await update.message.reply_text(
+            "Формат: /pay <user_id>\n"
+            "Например: /pay 123456789"
+        )
+        return
+
+    user_id = int(context.args[0])
+    link = f"https://t.me/{BOOKING_BOT_USERNAME}?start=booking"
+
+    try:
+        await context.bot.send_message(
+            chat_id=user_id,
+            text=(
+                "💳 Для оплаты и оформления брони перейдите в бот оплаты:\n\n"
+                f"{link}"
+            ),
+        )
+        await update.message.reply_text(f"✅ Ссылка отправлена пользователю {user_id}")
+    except Exception as e:
+        await update.message.reply_text(f"❌ Не удалось отправить: {e}")
+
+
 # -------- Запуск --------
 def main():
     app = (
@@ -237,6 +267,7 @@ def main():
     app.add_handler(CallbackQueryHandler(
         on_callback, pattern="^(?!contacts$).*$"
     ))
+    app.add_handler(CommandHandler("pay", pay_command))
 
     print("Бот запущен...")
     app.run_polling()
