@@ -162,23 +162,22 @@ python gesh_pay_bot.py
 Оба процесса независимы — можно запускать одновременно.
 
 🐳 Запуск через Docker (локально)
-bash
 # Сборка и запуск
 ```
 docker compose up --build
 ```
 
-# Логи
+## Логи
 ```
 docker compose logs -f
 ```
 
-# Остановка
+## Остановка
 ```
 docker compose down
 ```
 
-# Перезапуск только бота бронирования
+## Перезапуск только бота бронирования
 ```
 docker compose restart booking_bot
 ```
@@ -186,17 +185,17 @@ docker compose restart booking_bot
 Создайте файл .env в корне проекта (на основе .env.example):
 
 env
-# -------- Информационный бот --------
+### -------- Информационный бот --------
 BOT_TOKEN=123456789:AAHxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ADMIN_GROUP_ID=-1001234567890
 LINK_AVITO=https://www.avito.ru/...
 
-# -------- Бот бронирования --------
+### -------- Бот бронирования --------
 BOOKING_BOT_TOKEN=987654321:BBHxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 BOOKING_ADMIN_GROUP_ID=-1001234567890
 BOOKING_BOT_USERNAME=gesh_pay_bot
 
-# -------- БД --------
+### -------- БД --------
 BOOKING_DB_PATH=/app/data/bookings.db
 
 ## Где взять значения
@@ -241,22 +240,22 @@ Bot Settings → Group Privacy → Turn off
 
 ## Тесты
 
-# Все тесты
+### Все тесты
 ```
 pytest info_bot/tests/ booking_bot/tests/ -v
 ```
 
-# Только инфо-бот
+### Только инфо-бот
 ```
 pytest info_bot/tests/ -v
 ```
 
-# Только бот бронирования
+### Только бот бронирования
 ```
 pytest booking_bot/tests/ -v
 ```
 
-# Линтер
+### Линтер
 ```
 flake8 info_bot/ booking_bot/ --select=E9,F63,F7,F82
 ```
@@ -343,7 +342,7 @@ ssh-keygen -t ed25519 -f gesh_deploy -C "github-actions" -N ""
 
 ---
 
-## 🧪 Проверка работоспособности
+## Проверка работоспособности
 
 ### Информационный бот
 
@@ -379,7 +378,7 @@ ssh-keygen -t ed25519 -f gesh_deploy -C "github-actions" -N ""
 
 ---
 
-## 📋 Команды
+## Команды
 
 ### Инфо-бот (в группе админов)
 
