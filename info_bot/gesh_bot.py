@@ -224,7 +224,9 @@ async def pay_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 f"{link}"
             ),
         )
-        await update.message.reply_text(f"✅ Ссылка отправлена пользователю {user_id}")
+        await update.message.reply_text(
+            f"✅ Ссылка отправлена пользователю {user_id}"
+        )
     except Exception as e:
         await update.message.reply_text(f"❌ Не удалось отправить: {e}")
 
