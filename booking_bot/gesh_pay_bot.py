@@ -108,21 +108,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     return ASK_DATES_STATE
 
 
-async def start_from_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-    await safe_answer(query)
-
-    context.user_data.clear()
-    try:
-        await query.message.edit_reply_markup(reply_markup=None)
-    except Exception:
-        pass
-
-    await query.message.reply_text(START_TEXT)
-    await query.message.reply_text(ASK_DATES)
-    return ASK_DATES_STATE
-
-
 async def receive_dates(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     try:
@@ -312,7 +297,6 @@ async def admin_contact_reply(update: Update, context: ContextTypes.DEFAULT_TYPE
     match_booking = re.search(r"Заявка\s*#(\d+)", quoted)
     booking_id = int(match_booking.group(1)) if match_booking else 0
 
-    # Если заявка завершена — «Назад к заявке» не нужно, только «Начать сначала»
     if booking_id:
         b = get_booking(booking_id)
         if b and booking_is_finished(b):
@@ -376,7 +360,7 @@ async def admin_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     chat_id=user_id,
                     document=f,
                     caption=CONTRACT_TEXT,
-                    reply_markup=get_contract_confirm_kb(),
+                    reply_markup=get_contract_confirm_kb(booking_id),   # 👈 booking_id
                 )
             await query.edit_message_caption(
                 caption=(query.message.caption or "") + "\n\n✅ Принято",
@@ -439,36 +423,52 @@ async def contract_confirmed(update: Update, context: ContextTypes.DEFAULT_TYPE)
     query = update.callback_query
     await safe_answer(query)
 
-    bookings = get_user_bookings(query.from_user.id)
-    active = next((b for b in bookings if b["status"] == "approved"), None)
-    booking_id = active["id"] if active else None
+    data = query.data
+    booking_id = None
+    if data.startswith("contract_ok_"):
+        parts = data.split("_")
+        if len(parts) >= 3 and parts[2].isdigit():
+            booking_id = int(parts[2])
+
+    # Fallback: если booking_id нет — ищем approved
+    if not booking_id:
+        bookings = get_user_bookings(query.from_user.id)
+        active = next((b for b in bookings if b["status"] == "approved"), None)
+        booking_id = active["id"] if active else None
 
     try:
         await query.message.edit_reply_markup(reply_markup=None)
     except Exception:
         pass
 
-    await context.bot.send_message(chat_id=query.from_user.id, text=CONTRACT_CONFIRMED)
-
-    if booking_id:
-        with open(PHOTO_MAIN, "rb") as f:
-            await context.bot.send_photo(
-                chat_id=query.from_user.id,
-                photo=f,
-                caption=get_final_caption(booking_id),
-                reply_markup=get_final_menu(booking_id),
-            )
+    # Кнопка «💰 Оплатить» прикрепляется сразу к тексту — без отдельного фото
+    await context.bot.send_message(
+        chat_id=query.from_user.id,
+        text=CONTRACT_CONFIRMED,
+        reply_markup=get_final_menu(booking_id) if booking_id else None,
+    )
 
     await context.bot.send_message(chat_id=query.from_user.id, text=NO_BLOCK_WARNING)
 
 
 # ====================================================================
-# CALLBACK: оплата, меню, правила
+# CALLBACK: оплата, меню, правила, restart
 # ====================================================================
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await safe_answer(query)
     data = query.data
+
+    # --- Перезапуск (fallback, если ConversationHandler не поймал) ---
+    if data == "restart":
+        context.user_data.clear()
+        try:
+            await query.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
+        await query.message.reply_text(START_TEXT)
+        await query.message.reply_text(ASK_DATES)
+        return
 
     # --- «Я оплатил» ---
     if data.startswith("paid_") and not data.startswith("paid_menu_"):
@@ -687,8 +687,8 @@ def main():
     conv = ConversationHandler(
         entry_points=[
             CommandHandler("start", start),
-            CallbackQueryHandler(start_from_callback, pattern="^restart$"),
             CallbackQueryHandler(contact_start, pattern="^contact_start(_\\d+)?$"),
+            # restart убран — обрабатывается в on_callback
         ],
         states={
             ASK_DATES_STATE: [
@@ -731,17 +731,20 @@ def main():
         admin_decision, pattern="^(approve|reject|admin_cancel)_"
     ))
 
-    # Договор
-    app.add_handler(CallbackQueryHandler(contract_confirmed, pattern="^contract_ok$"))
+    # Договор (с booking_id и без)
+    app.add_handler(CallbackQueryHandler(
+        contract_confirmed, pattern="^contract_ok(_\\d+)?$"   # 👈
+    ))
 
-    # Всё остальное
+    # Всё остальное (включая restart)
     app.add_handler(CallbackQueryHandler(
         on_callback,
         pattern=(
             "^(order_info_\\d+|paid_menu_\\d+|rules_\\d+"
             "|pay_info_\\d+|contact_info|back_to_menu_\\d+"
             "|back_to_pay_\\d+"
-            "|paid_\\d+|confirm_payment_\\d+_\\d+|decline_payment_\\d+_\\d+)$"
+            "|paid_\\d+|confirm_payment_\\d+_\\d+|decline_payment_\\d+_\\d+"
+            "|restart)$"   # 👈
         ),
     ))
 

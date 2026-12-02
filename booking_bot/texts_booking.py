@@ -65,9 +65,8 @@ CONTRACT_TEXT = (
 
 CONTRACT_CONFIRMED = (
     "✅ Договор подтверждён!\n\n"
-    "📌 Ваша заявка готова к одобрению.\n\n"
     "💰 Для закрепления брони необходимо внести оплату.\n"
-    "Нажмите «💰 Оплатить» ниже, чтобы увидеть реквизиты."
+    "Нажмите «💰 Оплатить» ниже, чтобы увидеть реквизиты и подтвердить платёж."
 )
 
 RULES_TEXT = (
@@ -245,9 +244,13 @@ def get_admin_decision_kb(booking_id: int, user_id: int) -> InlineKeyboardMarkup
     ])
 
 
-def get_contract_confirm_kb() -> InlineKeyboardMarkup:
+def get_contract_confirm_kb(booking_id: int = 0) -> InlineKeyboardMarkup:
+    """Кнопка «Ознакомлен» с booking_id, чтобы точно знать, к какой заявке."""
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton("✅ Ознакомлен и согласен", callback_data="contract_ok")],
+        [InlineKeyboardButton(
+            "✅ Ознакомлен и согласен",
+            callback_data=f"contract_ok_{booking_id}",
+        )],
     ])
 
 
