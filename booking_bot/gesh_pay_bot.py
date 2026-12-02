@@ -200,6 +200,14 @@ async def receive_document(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Пожалуйста, отправьте фото или файл документа.")
         return ASK_DOC_STATE
 
+    # Проверка, что состояние не потеряно
+    required = ("check_in", "check_out", "nights", "guests", "total")
+    if not all(k in context.user_data for k in required):
+        await update.message.reply_text(
+            "⚠️ Сессия устарела. Пожалуйста, начните заново командой /start."
+        )
+        return ConversationHandler.END
+
     if update.message.photo:
         file_id = update.message.photo[-1].file_id
     else:
@@ -231,12 +239,20 @@ async def receive_document(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"👥 Гостей: {context.user_data['guests']}\n"
         f"💰 Сумма: {context.user_data['total']} ₽"
     )
-    await context.bot.send_photo(
-        chat_id=ADMIN_GROUP_ID,
-        photo=file_id,
-        caption=admin_text,
-        reply_markup=get_admin_decision_kb(booking_id, user.id),
-    )
+    try:
+        await context.bot.send_photo(
+            chat_id=ADMIN_GROUP_ID,
+            photo=file_id,
+            caption=admin_text,
+            reply_markup=get_admin_decision_kb(booking_id, user.id),
+        )
+    except Exception as e:
+        logging.exception("Не удалось отправить заявку админу: %s", e)
+        await update.message.reply_text(
+            "⚠️ Не удалось отправить заявку администратору. "
+            "Попробуйте позже или свяжитесь с нами напрямую."
+        )
+        return ConversationHandler.END
 
     await update.message.reply_text(WAIT_FOR_ADMIN)
     return ConversationHandler.END
