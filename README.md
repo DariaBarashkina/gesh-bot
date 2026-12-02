@@ -1,4 +1,5 @@
 # Telegram-бот «Домик в Шерегеше»
+[![CI/CD](https://github.com/DariaBarashkina/gesh-bot/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/DariaBarashkina/gesh-bot/actions/workflows/ci-cd.yml)
 
 Два Telegram-бота для аренды дома на курорте Шерегеш:
 
